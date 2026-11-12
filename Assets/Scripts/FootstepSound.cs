@@ -1,34 +1,60 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class FootstepSound : MonoBehaviour
 {
-    public AudioSource audioSource;
-    public AudioClip[] audioClips;
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip[] audioClips;
 
-    public float footstepGabDistance = 1.0f;
+    [SerializeField] private float stepDistance = 1.5f;
+    [SerializeField] private float movementThreshold = 0.01f;
+    [SerializeField] private float stopDelay = 0.15f;
 
-    private Vector3 lastFootstepPosition;
+    private Vector3 lastStepPosition;
+    private Vector3 previousPosition;
+    private float timeSinceMovement;
 
-    // Start is called before the first frame update
-    void Start()
+    private void Start()
     {
-        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
 
-        lastFootstepPosition = transform.position;
+        lastStepPosition = transform.position;
+        previousPosition = transform.position;
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
-        if (Vector3.Distance(lastFootstepPosition, transform.position) > footstepGabDistance)
+        if (audioSource == null || audioClips == null || audioClips.Length == 0)
+            return;
+
+        Vector3 currentPosition = transform.position;
+        float movement = Vector3.Distance(previousPosition, currentPosition);
+
+        // If movement is tiny, treat it as not walking
+        if (movement < movementThreshold)
         {
-            //audioSource.pitch = Random.Range(0.8f, 1.2f);
-            //int randomClip = Random.Range(0, audioClips.Length);
-            //audioSource.clip = audioClips[randomClip];
-            //audioSource.Play();
-            //lastFootstepPosition = transform.position;
+            timeSinceMovement += Time.deltaTime;
+
+            if (timeSinceMovement >= stopDelay && audioSource.isPlaying)
+            {
+                audioSource.Stop();
+            }
+
+            previousPosition = currentPosition;
+            return;
+        }
+
+        timeSinceMovement = 0f;
+        previousPosition = currentPosition;
+
+        // Only play when enough distance has been covered
+        if (Vector3.Distance(lastStepPosition, currentPosition) >= stepDistance)
+        {
+            audioSource.pitch = Random.Range(0.8f, 1.2f);
+            audioSource.clip = audioClips[Random.Range(0, audioClips.Length)];
+            audioSource.Play();
+
+            lastStepPosition = currentPosition;
         }
     }
 }

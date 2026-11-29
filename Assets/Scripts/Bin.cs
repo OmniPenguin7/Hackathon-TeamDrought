@@ -1,42 +1,42 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+//using System.Collections;
+//using System.Collections.Generic;
+//using UnityEngine;
 
 
-public class Bin : MonoBehaviour
-{
-    public GameObject binEffect;
+//public class Bin : MonoBehaviour
+//{
+//    public GameObject binEffect;
 
-    public Transform binEffectTransform;
+//    public Transform binEffectTransform;
 
-    public List<GameObject> rubbish = new List<GameObject>(); // List to store collected items
+//    public List<GameObject> rubbish = new List<GameObject>(); // List to store collected items
 
-    [SerializeField]
-    private string targetTag = "Player"; // Tag of the object that should trigger the audio
+//    [SerializeField]
+//    private string targetTag = "Player"; // Tag of the object that should trigger the audio
 
-    public AudioSource audioSource; // Reference to the AudioSource component
-    void OnTriggerEnter(Collider other)
-    {
-        // Check if the colliding object is something you want to collect
-        if (other.gameObject.CompareTag("Rubbish"))
-        {
-            rubbish.Add(other.gameObject);
-            Destroy(other.gameObject); // Destroy the object after collection
+//    public AudioSource audioSource; // Reference to the AudioSource component
+//    void OnTriggerEnter(Collider other)
+//    {
+//        // Check if the colliding object is something you want to collect
+//        if (other.gameObject.CompareTag("Rubbish"))
+//        {
+//            rubbish.Add(other.gameObject);
+//            Destroy(other.gameObject); // Destroy the object after collection
 
-            Instantiate(binEffect, binEffectTransform.position, transform.rotation);
-            Debug.Log("bin effect working");
+//            Instantiate(binEffect, binEffectTransform.position, transform.rotation);
+//            Debug.Log("bin effect working");
 
-            audioSource.Play();
+//            audioSource.Play();
 
 
             
             
 
 
-        }
-    }
+//        }
+//    }
 
-}
+//}
 
 //public class PlayAudioOnObjectEnter : MonoBehaviour
 //{

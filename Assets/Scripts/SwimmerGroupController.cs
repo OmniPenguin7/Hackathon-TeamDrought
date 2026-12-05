@@ -44,6 +44,12 @@ public class SwimmerGroupController : MonoBehaviour
                 movingToLine = false;
                 lineTimer = 0f;
 
+                for (int i = 0; i < swimmers.Length; i++)
+                {
+                    swimmers[i].FaceTarget(startingBlocks[i]);
+                    swimmers[i].SetLineIdle();
+                }
+
                 Debug.Log("All swimmers are in line.");
             }
 
@@ -68,6 +74,8 @@ public class SwimmerGroupController : MonoBehaviour
 
     private void StartRace()
     {
+        Debug.Log("RACE ACTIVATED: swimmers should start moving.", this);
+
         if (!ReferencesAreValid())
             return;
 

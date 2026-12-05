@@ -22,6 +22,8 @@ public class SwimmerNpc : MonoBehaviour
         }
 
         animator.applyRootMotion = false;
+        animator.SetBool("Walking", false);
+        animator.SetBool("InLine", false);
     }
 
     private void Update()
@@ -73,15 +75,17 @@ public class SwimmerNpc : MonoBehaviour
 
         destination = target;
 
-        Debug.Log(
-            name + " moving to " + target.name,
-            this);
+        if (animator != null)
+            animator.SetBool("InLine", false);
     }
 
-    public void StopMoving()
+    public void SetLineIdle()
     {
         destination = null;
         SetWalking(false);
+
+        if (animator != null)
+            animator.SetBool("InLine", true);
     }
 
     private void SetWalking(bool value)
@@ -91,37 +95,21 @@ public class SwimmerNpc : MonoBehaviour
 
         walking = value;
 
-        if (animator == null)
-            return;
-
-        if (!HasWalkingParameter())
-        {
-            Debug.LogError(
-                "The Animator on " + name +
-                " does not contain a Boolean parameter named Walking.",
-                animator);
-
-            return;
-        }
-
-        animator.SetBool("Walking", walking);
-
-        Debug.Log(
-            name + " Walking parameter set to " + walking,
-            this);
+        if (animator != null)
+            animator.SetBool("Walking", walking);
     }
 
-    private bool HasWalkingParameter()
+    public void FaceTarget(Transform target)
     {
-        foreach (AnimatorControllerParameter parameter in animator.parameters)
-        {
-            if (parameter.name == "Walking" &&
-                parameter.type == AnimatorControllerParameterType.Bool)
-            {
-                return true;
-            }
-        }
+        if (target == null)
+            return;
 
-        return false;
+        Vector3 direction = target.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude <= 0.001f)
+            return;
+
+        transform.rotation = Quaternion.LookRotation(direction);
     }
 }

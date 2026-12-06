@@ -1,39 +1,84 @@
+using System.Collections;
 using UnityEngine;
 
 public class SwimmerGroupController : MonoBehaviour
 {
-    [Header("Player detection")]
-    [SerializeField] private Transform player;
-    [SerializeField] private BoxCollider startArea;
-
     [Header("Swimmers")]
     [SerializeField] private SwimmerNpc[] swimmers;
     [SerializeField] private Transform[] linePositions;
     [SerializeField] private Transform[] startingBlocks;
-
+    [SerializeField] private Transform[] endBlocks;
     [Header("Timing")]
     [SerializeField] private float lineWaitTime = 3f;
     [SerializeField] private float positionTolerance = 0.2f;
+
+    [Header("Second official announcement")]
+    [SerializeField] private AudioSource secondOfficialAudioSource;
+    [SerializeField] private AudioClip heatEightAudioClip;
+    [SerializeField] private AudioSource heatAudioSource;
+    [SerializeField] private AudioClip heatAudioClip;
+    [SerializeField] private AudioSource ambientAudioSource;
+    [SerializeField] private AudioClip startingBlockAudioClip;
+    [Header("Simulation end")]
+    [SerializeField] private GameObject simulationOverMessage;
+    [SerializeField] private AudioSource simulationOverAudioSource;
+    [SerializeField] private AudioClip simulationOverAudioClip;
 
     private bool raceStarted;
     private bool movingToLine;
     private bool movingToStartingBlocks;
     private float lineTimer;
+    private bool heatAnnouncementPlayed;
+    private bool lineAnnouncementPlaying;
+    private bool startAnnouncementPlaying;
+    private bool blockAnnouncementPlaying;
+    private bool startingBlockAnnouncementPlaying;
+    private bool simulationEnded;
 
     private void Awake()
     {
-        if (startArea == null)
-            startArea = GetComponent<BoxCollider>();
+        if (simulationOverMessage != null)
+            simulationOverMessage.SetActive(false);
+    }
 
-        if (startArea == null)
-            Debug.LogError("Add a BoxCollider to the SwimmerGroupController object.", this);
+    public void StartRace()
+    {
+        if (raceStarted || startAnnouncementPlaying)
+            return;
+
+        if (!ReferencesAreValid())
+            return;
+
+        StartCoroutine(StartRaceAfterAnnouncement());
+    }
+
+    private IEnumerator StartRaceAfterAnnouncement()
+    {
+        startAnnouncementPlaying = true;
+
+        if (secondOfficialAudioSource != null &&
+            heatEightAudioClip != null)
+        {
+            secondOfficialAudioSource.PlayOneShot(heatEightAudioClip);
+
+            yield return new WaitForSeconds(
+                heatEightAudioClip.length);
+        }
+
+        for (int i = 0; i < swimmers.Length; i++)
+            swimmers[i].MoveTo(linePositions[i]);
+
+        raceStarted = true;
+        movingToLine = true;
+        startAnnouncementPlaying = false;
+
+        Debug.Log(
+            "Official announcement finished. Swimmers moving into line.",
+            this);
     }
 
     private void Update()
     {
-        if (!raceStarted && PlayerIsInsideStartArea())
-            StartRace();
-
         if (!raceStarted)
             return;
 
@@ -50,56 +95,30 @@ public class SwimmerGroupController : MonoBehaviour
                     swimmers[i].SetLineIdle();
                 }
 
-                Debug.Log("All swimmers are in line.");
+                Debug.Log("All swimmers are in line.", this);
             }
 
             return;
         }
 
-        if (!movingToStartingBlocks)
+        if (lineAnnouncementPlaying)
+            return;
+
+        if (!movingToStartingBlocks &&
+            !startingBlockAnnouncementPlaying)
         {
             lineTimer += Time.deltaTime;
 
             if (lineTimer >= lineWaitTime)
-            {
-                movingToStartingBlocks = true;
-
-                for (int i = 0; i < swimmers.Length; i++)
-                    swimmers[i].MoveTo(startingBlocks[i]);
-
-                Debug.Log("Swimmers moving to starting blocks.");
-            }
+                StartCoroutine(PlayStartingBlockAnnouncement());
         }
-    }
 
-    private void StartRace()
-    {
-        Debug.Log("RACE ACTIVATED: swimmers should start moving.", this);
-
-        if (!ReferencesAreValid())
-            return;
-
-        for (int i = 0; i < swimmers.Length; i++)
-            swimmers[i].MoveTo(linePositions[i]);
-
-        raceStarted = true;
-        movingToLine = true;
-
-        Debug.Log("Race started. Swimmers moving into line.");
-    }
-
-    private bool PlayerIsInsideStartArea()
-    {
-        if (player == null || startArea == null)
-            return false;
-
-        Bounds bounds = startArea.bounds;
-        Vector3 playerPosition = player.position;
-
-        return playerPosition.x >= bounds.min.x &&
-               playerPosition.x <= bounds.max.x &&
-               playerPosition.z >= bounds.min.z &&
-               playerPosition.z <= bounds.max.z;
+        if (movingToStartingBlocks &&
+            !simulationEnded &&
+            AllSwimmersAtPositions(startingBlocks))
+        {
+            EndSimulation();
+        }
     }
 
     private bool AllSwimmersAtPositions(Transform[] positions)
@@ -119,13 +138,11 @@ public class SwimmerGroupController : MonoBehaviour
 
     private bool ReferencesAreValid()
     {
-        if (player == null ||
-            startArea == null ||
-            swimmers == null ||
+        if (swimmers == null ||
             linePositions == null ||
             startingBlocks == null)
         {
-            Debug.LogError("One or more race references are missing.", this);
+            Debug.LogError("Race references are missing.", this);
             return false;
         }
 
@@ -152,5 +169,110 @@ public class SwimmerGroupController : MonoBehaviour
         }
 
         return true;
+    }
+
+    private IEnumerator PlayHeatAnnouncement()
+    {
+        if (secondOfficialAudioSource != null &&
+            heatEightAudioClip != null)
+        {
+            secondOfficialAudioSource.PlayOneShot(heatEightAudioClip);
+
+            yield return new WaitForSeconds(
+                heatEightAudioClip.length);
+        }
+
+        if (heatAudioSource != null && heatAudioClip != null)
+            heatAudioSource.PlayOneShot(heatAudioClip);
+
+        if (ambientAudioSource != null)
+            ambientAudioSource.Play();
+
+        StartCoroutine(FadeInHeatThenAmbient());
+
+        for (int i = 0; i < swimmers.Length; i++)
+        {
+            swimmers[i].FaceTarget(startingBlocks[i]);
+            swimmers[i].SetLineIdle();
+        }
+
+        lineTimer = 0f;
+        lineAnnouncementPlaying = false;
+
+        Debug.Log("Heat announcement finished. Line idle animation started.", this);
+    }
+
+    private IEnumerator AnnounceHeatThenMoveToBlocks()
+    {
+        blockAnnouncementPlaying = true;
+
+        if (secondOfficialAudioSource != null &&
+            heatEightAudioClip != null)
+        {
+            secondOfficialAudioSource.PlayOneShot(heatEightAudioClip);
+
+            yield return new WaitForSeconds(
+                heatEightAudioClip.length);
+        }
+
+        movingToStartingBlocks = true;
+
+        for (int i = 0; i < swimmers.Length; i++)
+            swimmers[i].MoveTo(startingBlocks[i]);
+
+        blockAnnouncementPlaying = false;
+
+        Debug.Log(
+            "Official announced: Heat 8, when you are ready. Swimmers moving to blocks.",
+            this);
+    }
+
+    private IEnumerator PlayStartingBlockAnnouncement()
+    {
+        startingBlockAnnouncementPlaying = true;
+
+        if (secondOfficialAudioSource != null &&
+            startingBlockAudioClip != null)
+        {
+            secondOfficialAudioSource.PlayOneShot(
+                startingBlockAudioClip);
+
+            yield return new WaitForSeconds(
+                startingBlockAudioClip.length);
+        }
+
+        movingToStartingBlocks = true;
+
+        for (int i = 0; i < swimmers.Length; i++)
+            swimmers[i].MoveTo(startingBlocks[i]);
+
+        startingBlockAnnouncementPlaying = false;
+
+        Debug.Log(
+            "Starting-block announcement finished. Swimmers moving out.",
+            this);
+    }
+
+    private IEnumerator FadeInHeatThenAmbient()
+    {
+        // Implementation of the fade in logic for heat and ambient audio
+        yield return null;
+    }
+
+    private void EndSimulation()
+    {
+        simulationEnded = true;
+
+        if (simulationOverMessage != null)
+            simulationOverMessage.SetActive(true);
+
+        if (simulationOverAudioSource != null &&
+            simulationOverAudioClip != null)
+        {
+            simulationOverAudioSource.PlayOneShot(
+                simulationOverAudioClip);
+        }
+
+        Debug.Log("Simulation over. All swimmers are at their starting blocks.", this);
     }
 }

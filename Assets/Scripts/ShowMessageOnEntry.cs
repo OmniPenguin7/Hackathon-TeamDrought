@@ -1,14 +1,13 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 public class ShowMessageOnEntry : MonoBehaviour
 {
     [SerializeField] private Transform player;
     [SerializeField] private BoxCollider triggerArea;
-    [SerializeField] private GameObject message;
-    [SerializeField] private bool showOnlyOnce = true;
+    [SerializeField] private Text message;
 
     private bool playerWasInside;
-    private bool hasShownMessage;
 
     private void Start()
     {
@@ -19,7 +18,16 @@ public class ShowMessageOnEntry : MonoBehaviour
             player = Camera.main.transform;
 
         if (message != null)
-            message.SetActive(false);
+            message.gameObject.SetActive(false);
+
+        Debug.Log(
+            "Message trigger started. Player: " +
+            (player != null ? player.name : "MISSING") +
+            ", Area: " +
+            (triggerArea != null ? triggerArea.name : "MISSING") +
+            ", Message: " +
+            (message != null ? message.gameObject.name : "MISSING"),
+            this);
     }
 
     private void Update()
@@ -27,17 +35,12 @@ public class ShowMessageOnEntry : MonoBehaviour
         if (player == null || triggerArea == null || message == null)
             return;
 
-        if (showOnlyOnce && hasShownMessage)
-            return;
-
         bool playerIsInside = IsPlayerInsideArea();
 
         if (playerIsInside && !playerWasInside)
         {
-            message.SetActive(true);
-            hasShownMessage = true;
-
-            Debug.Log("Player entered message area.", this);
+            message.gameObject.SetActive(true);
+            Debug.Log("Player entered message area. Message activated.", this);
         }
 
         playerWasInside = playerIsInside;
